@@ -1,4 +1,4 @@
-name: Deploy WASPA Pro Frontend
+﻿name: Deploy WASPA Pro Frontend
 on:
   push:
     branches:
@@ -28,6 +28,8 @@ jobs:
         run: npm ci
       - name: Build frontend
         working-directory: frontend
+        env:
+          VITE_WASPA_API_URL: https://waspa-pro.onrender.com
         run: npm run build
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -41,3 +43,4 @@ jobs:
     steps:
       - name: Deploy
         uses: actions/deploy-pages@v4
+
