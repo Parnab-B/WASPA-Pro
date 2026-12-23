@@ -1,4 +1,4 @@
-# WASPA Pro — Web Application Security Parameter Analyzer (v2.1)
+# WASPA Pro — Web Application Security Parameter Analyzer 
 
 WASPA Pro is a modular, evidence-driven web application security assessment platform supporting **authorized public HTTP/HTTPS targets** as well as local lab environments.
 
