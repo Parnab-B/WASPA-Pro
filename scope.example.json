@@ -1,0 +1,18 @@
+{
+  "urls": [
+    "https://example.com/search?q=demo"
+  ],
+  "authorized": true,
+  "authorization_note": "Authorized assessment ticket #SEC-101",
+  "scan_mode": "safe",
+  "include_subdomains": false,
+  "crawl": true,
+  "max_depth": 2,
+  "max_pages": 10,
+  "request_delay_seconds": 1.0,
+  "timeout_seconds": 10,
+  "max_concurrency": 2,
+  "follow_in_scope_redirects": false,
+  "respect_robots": true,
+  "browser": false
+}

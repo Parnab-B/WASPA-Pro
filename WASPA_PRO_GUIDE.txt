@@ -1,0 +1,310 @@
+WASPA Pro (v2.1) - Complete Project Guide, Features, Options & File Structure
+============================================================================
+
+WASPA Pro is a modular, evidence-driven web security assessment platform with two
+integrated modules:
+
+1. Parameter Analyzer
+   Discovers endpoints, query/form/JSON/cookie/header/path parameters, compares
+   input behaviour safely, classifies parameter risks, collects redacted
+   evidence, and generates reports.
+
+2. Domain Intelligence & Historical Registration Analyzer
+   Investigates public domain registration (RDAP/WHOIS), privacy-respecting
+   owner records, DNS, IP/ASN/hosting, SSL/TLS & Certificate Transparency,
+   passive subdomains + IPs, threat reputation, and a chronological timeline.
+
+
+============================================================================
+1. PROJECT FILE STRUCTURE
+============================================================================
+
+WASPA_Pro/
+|-- .env                                  Active local environment config
+|-- .env.example                          Template environment configuration
+|-- .gitignore
+|-- pytest.ini                            Pytest pythonpath & testpaths config
+|-- pyproject.toml                        Project metadata, deps & CLI entrypoint
+|-- requirements.txt                      Python backend dependencies
+|-- scope.example.json                    Example ScopeConfig JSON for CLI scans
+|-- README.md                             Setup, CLI, API & overview docs
+|-- WASPA_PRO_GUIDE.txt                   This complete reference guide
+|-- data/                                 Runtime SQLite database (waspa.db)
+|-- docs/
+|   |-- ARCHITECTURE.md                   Component architecture & limitations
+|   |-- DOMAIN_INTEL_API.md               Domain Intelligence REST API reference
+|   |-- SAMPLE_REPORT.json                Sample Parameter Analyzer JSON report
+|   `-- SAMPLE_DOMAIN_REPORT_example_com.json
+|-- waspa/                                Python backend package
+|   |-- __init__.py                       Package version (2.1.0)
+|   |-- __main__.py                       Allows `python -m waspa`
+|   |-- config.py                         Settings dataclass & JSON logging
+|   |-- models.py                         Pydantic models for Parameter Analyzer
+|   |-- scope.py                          URL validation, subdomain scope & SSRF guard
+|   |-- http_client.py                    Rate-limited, TLS-verifying HTTP client
+|   |-- crawler.py                        Depth/concurrency BFS crawler + robots/sitemap/OpenAPI
+|   |-- discovery.py                      Query, form, JSON, path, cookie/header & endpoint discovery
+|   |-- intelligence.py                   10-category Parameter Intelligence classifier
+|   |-- behaviour.py                      Baseline vs benign-canary differential analyzer
+|   |-- assessment.py                     Modular checks (XSS, SQLi, Open Redirect, etc.)
+|   |-- audit.py                          Passive security header & Set-Cookie analyzer
+|   |-- evidence.py                       Secret/JWT/cookie redaction & EvidencePackage
+|   |-- scoring.py                        Evidence-gated severity & CVSS v4.0 scoring
+|   |-- ai_analyzer.py                    Deterministic + optional LLM reasoning
+|   |-- browser.py                        Optional Playwright JS DOM & network observer
+|   |-- scanner.py                        Main Parameter Analyzer orchestrator
+|   |-- reporting.py                      JSON, CSV, XLSX, HTML & PDF exporters
+|   |-- database.py                       SQLite scan history & authorization audit log
+|   |-- api.py                            FastAPI app, async jobs, status/cancel & reports
+|   |-- cli.py                            CLI (scan, discover, parameters, analyze, report, history, config)
+|   `-- domain_intel/                     Domain Intelligence & Registration module
+|       |-- __init__.py
+|       |-- models.py                     Pydantic models with 7 evidence statuses
+|       |-- validation.py                 Domain/URL extraction & timestamp formatter
+|       |-- storage.py                    13-table SQLAlchemy ORM, migrations, cache & diffs
+|       |-- timeline.py                   Chronological timeline synthesis engine
+|       |-- service.py                    Domain Intelligence orchestrator
+|       |-- reporting.py                  JSON, CSV, HTML & PDF domain exporters
+|       |-- router.py                     FastAPI /api/domain/* endpoints
+|       `-- providers/
+|           |-- __init__.py
+|           |-- base.py                   Rate-limited httpx client & metadata logger
+|           |-- rdap_whois.py             IANA bootstrap + Registry RDAP + python-whois + history
+|           |-- dns_intel.py              dnspython records, SPF/DMARC/DKIM/DNSSEC & Passive DNS
+|           |-- ip_hosting.py             IP RDAP, IPInfo, rDNS & cloud provider hints
+|           |-- certificates.py           Live TLS X.509 inspection + crt.sh CT history
+|           |-- subdomains.py             Passive subdomains (crt.sh, CertSpotter, HackerTarget, OTX) + IPs
+|           `-- reputation.py             URLhaus, VirusTotal v3, domain age & cert anomalies
+|-- frontend/                             React + TypeScript + Tailwind + Recharts UI
+|   |-- index.html
+|   |-- package.json
+|   |-- postcss.config.js
+|   |-- tailwind.config.js
+|   |-- tsconfig.json
+|   |-- vite.config.ts
+|   |-- .env                              Frontend API URL & API key
+|   `-- src/
+|       |-- main.tsx
+|       |-- vite-env.d.ts
+|       |-- style.css
+|       |-- api.ts                        Shared fetch headers & error parser
+|       |-- types.ts                      TypeScript types for Parameter Analyzer
+|       |-- App.tsx                       Main shell, switcher & 6-tab Parameter UI
+|       `-- domain/
+|           |-- types.ts                  TypeScript types for Domain Intelligence
+|           `-- DomainIntelView.tsx       12-section Domain Intelligence dashboard & history
+`-- tests/
+    |-- test_scope.py
+    |-- test_discovery.py
+    |-- test_intelligence_and_scoring.py
+    |-- test_reporting.py
+    |-- test_integration.py
+    |-- test_verification.py
+    |-- test_domain_validation.py
+    |-- test_domain_storage_and_history.py
+    `-- test_domain_api_and_reports.py
+
+
+============================================================================
+2. HOW TO START & RUN WASPA PRO
+============================================================================
+
+Terminal 1 - Backend API (from WASPA_Pro/):
+  .venv\Scripts\activate
+  pip install -r requirements.txt
+  pytest -q
+  uvicorn waspa.api:app --host 127.0.0.1 --port 8765
+
+Terminal 2 - Frontend Dashboard (from WASPA_Pro/frontend/):
+  npm install
+  npm run build
+  npm run dev
+
+Open in browser: http://127.0.0.1:5173
+API docs:        http://127.0.0.1:8765/docs
+
+
+============================================================================
+3. MODULE A: PARAMETER ANALYZER - FEATURES & OPTIONS
+============================================================================
+
+Select "Parameter Analyzer" in the top-right header.
+
+--- Overview Tab: Configuration Options ---
+
+1. Target Public or Local Authorized URLs
+   - Paste one http:// or https:// URL per line (up to WASPA_MAX_URLS=25).
+   - Supports both local lab URLs (http://127.0.0.1:...) and public domains
+     you own or have written permission to assess.
+
+2. Scan Mode
+   - Mode A (Passive Discovery):
+     Crawls permitted pages and maps endpoints, parameters, forms, security
+     headers, and cookies without sending probe values.
+   - Mode B (Safe Assessment):
+     Runs Mode A plus sends benign single-parameter canary values to compare
+     response status/size/DOM/JSON/SQL errors, XSS reflection contexts, and
+     Location redirect headers.
+   - Mode C (Authorized Validation):
+     Same non-destructive engine plus supports custom auth headers for
+     authorized test environments. Requires an Authorization Note.
+
+3. Max Pages (5 to 50)
+   - Caps total pages visited per target (also bounded by WASPA_MAX_PAGES).
+
+4. Max Depth (1 to 5)
+   - Controls how many link hops from the start URL the crawler follows.
+
+5. Delay (s)
+   - Minimum wait time in seconds between HTTP requests (rate limiting).
+
+6. Crawl same-scope links (checkbox)
+   - Follows <a href>, pagination, sitemap.xml, and openapi.json links on the
+     same origin. Uncheck to scan only the exact URLs entered.
+
+7. Include target subdomains (checkbox)
+   - Permits crawling across subdomains of the target host. Enable only when
+     your authorization scope covers subdomains.
+
+8. Render JS (Playwright) (checkbox)
+   - Uses headless Chromium to render JavaScript-heavy pages and capture
+     same-scope fetch/XHR requests (requires `playwright install chromium`).
+
+9. LLM reasoning (if configured) (checkbox)
+   - Sends redacted parameter metadata to an OpenAI-compatible API configured
+     in .env (WASPA_AI_API_*); falls back to deterministic reasoning if unset.
+
+10. Authorization Note
+    - Recorded in the SQLite audit_logs table for compliance/audit tracking
+      (e.g., "Owned staging app - Ticket #SEC-204").
+    - Optional in Mode A/B; REQUIRED in Mode C.
+
+11. Authorization Confirmation Checkbox
+    - Confirms ownership or explicit written permission before "START
+      ASSESSMENT" is enabled.
+
+12. CANCEL SCAN (button while running)
+    - Cleanly stops remaining crawl/probe requests for the active job.
+
+--- Parameter Analyzer Tabs & Exports ---
+
+- Overview:
+  Shows target HTTP/TLS status, telemetry counts, severity distribution,
+  and report exports: JSON, CSV, XLSX (multi-sheet), HTML, and PDF.
+
+- Endpoints:
+  Lists deduplicated endpoints with HTTP method, content type, discovery
+  source, query parameters, and form fields.
+
+- Parameter Intelligence:
+  Classifies every discovered parameter across 10 categories (Authentication,
+  Authorization, Financial, Identification, Redirect, URL, File handling,
+  Search, Pagination, Sorting) with observed type, likely purpose,
+  sensitivity, confidence, and behaviour observations.
+  "REFRESH PARAMETER REASONING" runs/updates structured explanations.
+
+- Findings:
+  Evidence-backed findings classified as Confirmed, Likely, Potential,
+  Informational, Not detected, or Not tested, with CVSS v4.0 (when
+  applicable), limitations, and remediation.
+
+- Scan History:
+  Lists saved assessments.
+  * OPEN -> Opens the full styled HTML report in a new browser tab.
+  * LOAD -> Loads that scan's data back into the dashboard tabs.
+
+- Settings & Audit:
+  Displays active .env policy, lets you enter an in-memory custom request
+  header (for authenticated Mode C scans) and timeout, and shows the
+  authorization Audit Log.
+
+
+============================================================================
+4. MODULE B: DOMAIN INTELLIGENCE & HISTORICAL REGISTRATION ANALYZER
+============================================================================
+
+Select "Domain Intelligence" in the top-right header.
+
+--- Input & Options ---
+
+1. Domain Name or Website URL
+   - Enter any public domain or URL (e.g., https://example.com). Extracts the
+     FQDN, registered apex domain, and TLD automatically.
+
+2. Resolve discovered subdomains (DNS A/AAAA)
+   - Concurrently resolves IPv4/IPv6 addresses for all discovered subdomains.
+
+3. Check subdomain HTTPS availability
+   - Performs passive HEAD + TLS certificate issuer checks on up to 20
+     resolved public subdomains.
+
+4. Bypass cache (fresh lookup & new snapshot)
+   - Ignores WASPA_DOMAIN_CACHE_SECONDS (600s) and forces a fresh lookup,
+     appending a new snapshot for historical comparison.
+
+5. Max subdomains (100 / 250 / 500 / 1000)
+   - Maximum passive subdomains to collect and resolve.
+
+6. Export Buttons (JSON / CSV / HTML / PDF)
+   - Exports the complete Domain Intelligence report.
+
+--- Domain Analysis History Table ---
+
+Lists up to 50 saved Domain Intelligence scans with timestamp, domain/FQDN,
+registrar, primary IPs, subdomain count, and certificate count:
+- VIEW -> Opens the styled HTML report directly in a new browser tab.
+- OPEN -> Loads that saved scan_id into the Domain Intelligence dashboard.
+- JSON / CSV / HTML / PDF -> Downloads the report in that format.
+
+--- 12 Domain Intelligence Dashboard Sections ---
+
+1. Domain Overview: Age, remaining registration days, DNSSEC, IPs, counts,
+   and Recharts graphs (DNS records by type & CT certificates per year).
+2. Registration Details: Creation/updated/expiry in UTC & local time
+   (preserving date_only vs exact_timestamp precision), registrar IANA ID,
+   abuse contact, status codes, and RDAP/WHOIS conflict detection.
+3. Owner Information: Registrant, Admin, Tech, Billing contacts with explicit
+   Verified / Observed / Redacted / Unavailable badges (respects privacy).
+4. WHOIS / RDAP Records: Archived snapshots with "INSPECT RAW" toggle.
+5. Historical WHOIS: Registrar, nameserver, org, and status changes across
+   archived snapshots (or configured external historical WHOIS API).
+6. DNS Intelligence: Searchable/filterable table of A, AAAA, MX, NS, TXT,
+   CNAME, SOA, CAA, DS, DNSKEY, SPF, DMARC, and default DKIM records +
+   DNS/mail provider attribution.
+7. IP & Hosting: Current & historical IPv4/IPv6 addresses, ASN, ISP/org,
+   cloud/CDN provider, geolocation, and reverse DNS.
+8. SSL / TLS Certificates: Live X.509 certificate details + crt.sh
+   Certificate Transparency history.
+9. Subdomains: Passive subdomains from crt.sh, CertSpotter, HackerTarget,
+   and AlienVault OTX + resolved IPs, "Only subdomains with IP" toggle, and
+   clickable IP filter chips.
+10. Reputation: URLhaus, optional VirusTotal v3, domain age, cert anomalies,
+    and DNS change indicators.
+11. Historical Timeline: Filterable chronological timeline of domain events.
+12. Evidence & Sources: Audit table of every queried API/source, URL, HTTP
+    status, and UTC retrieval time.
+
+
+============================================================================
+5. KEY .ENV SETTINGS & CLI COMMANDS
+============================================================================
+
+Key .env variables:
+- WASPA_REQUIRE_ALLOWLIST=false  Allow public URLs with SSRF guard (true = allowlist only)
+- WASPA_ALLOWED_HOSTS=localhost,127.0.0.1
+- WASPA_API_KEY                  Shared X-API-Key (must match frontend/.env)
+- WASPA_DOMAIN_CACHE_SECONDS=600
+- WASPA_DOMAIN_THROTTLE_SECONDS=0.5
+- Optional keys: WASPA_VIRUSTOTAL_API_KEY, WASPA_URLHAUS_AUTH_KEY,
+  WASPA_IPINFO_TOKEN, WASPA_WHOIS_HISTORY_API_URL/_KEY,
+  WASPA_PASSIVE_DNS_API_URL/_KEY, WASPA_AI_API_URL/_KEY/_MODEL
+
+CLI Quick Reference:
+  python -m waspa.cli config
+  python -m waspa.cli discover --target https://example.com --authorized
+  python -m waspa.cli scan --target https://example.com --authorized --mode safe --crawl --format html --output report.html
+  python -m waspa.cli scan --scope scope.example.json --format pdf --output report.pdf
+  python -m waspa.cli parameters --scan-id <SCAN_ID>
+  python -m waspa.cli analyze --scan-id <SCAN_ID>
+  python -m waspa.cli report --scan-id <SCAN_ID> --format xlsx --output report.xlsx
+  python -m waspa.cli history

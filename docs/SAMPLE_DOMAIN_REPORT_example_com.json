@@ -1,0 +1,63 @@
+{
+  "scan_id": "sample-example-com-0001",
+  "domain": "example.com",
+  "fqdn": "example.com",
+  "generated_at_utc": "2026-01-01T12:00:00Z",
+  "generated_at_local": "2026-01-01 12:00:00 UTC",
+  "cached": false,
+  "overview": {
+    "domain": "example.com",
+    "fqdn": "example.com",
+    "tld": "com",
+    "registrar": "RESERVED-Internet Assigned Numbers Authority",
+    "creation_date_utc": "1995-08-14T04:00:00Z",
+    "expiry_date_utc": "2026-08-13T04:00:00Z",
+    "domain_age_days": 11098,
+    "remaining_days": 224,
+    "dnssec_status": "Signed (delegationSigned=true)",
+    "primary_ips": ["93.184.215.14"],
+    "nameservers": ["a.iana-servers.net", "b.iana-servers.net"],
+    "tls_status": "Valid (expires 2026-03-01T23:59:59Z)",
+    "subdomain_count": 2,
+    "certificate_count": 4,
+    "timeline_event_count": 3,
+    "malicious_indicators_count": 0,
+    "privacy_protected": true,
+    "historical_whois_available": false
+  },
+  "registration": {
+    "domain": "example.com",
+    "fqdn": "example.com",
+    "tld": "com",
+    "creation_date": {
+      "raw_value": "1995-08-14T04:00:00Z",
+      "utc_display": "1995-08-14T04:00:00Z",
+      "local_display": "1995-08-14 04:00:00 UTC",
+      "local_timezone": "UTC",
+      "precision": "exact_timestamp",
+      "status": "Verified",
+      "source": "Registry RDAP"
+    },
+    "expiry_date": {
+      "raw_value": "2026-08-13T04:00:00Z",
+      "utc_display": "2026-08-13T04:00:00Z",
+      "local_display": "2026-08-13 04:00:00 UTC",
+      "local_timezone": "UTC",
+      "precision": "exact_timestamp",
+      "status": "Verified",
+      "source": "Registry RDAP"
+    },
+    "remaining_days": 224,
+    "remaining_period_display": "224 days remaining",
+    "status_codes": ["client delete prohibited", "client transfer prohibited", "client update prohibited"],
+    "whois_rdap_server": "https://rdap.verisign.com/com/v1/domain/example.com",
+    "data_source": "Registry RDAP",
+    "last_checked_utc": "2026-01-01T12:00:00Z",
+    "last_checked_local": "2026-01-01 12:00:00 UTC",
+    "conflicts": []
+  },
+  "limitations": [
+    "Registrant contact details are redacted or privacy-protected by registry/registrar policy.",
+    "External historical WHOIS API is not configured; historical timeline reflects current authoritative RDAP plus locally archived WASPA snapshots."
+  ]
+}

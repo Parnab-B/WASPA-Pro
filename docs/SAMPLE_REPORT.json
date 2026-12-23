@@ -1,0 +1,66 @@
+{
+  "executive_summary": {
+    "targets": 1,
+    "pages_visited": 2,
+    "endpoints": 3,
+    "parameters": 4,
+    "findings": 3,
+    "severity_distribution": {
+      "Informational": 2,
+      "Medium": 1
+    },
+    "confidence_distribution": {
+      "High": 2,
+      "Low": 1
+    }
+  },
+  "false_positive_considerations": "Parameter classifications and benign canary reflections are indicators requiring context review. Confirmed vulnerabilities require explicit validation evidence.",
+  "limitations": "WASPA Pro does not submit state-changing forms, run destructive exploit payloads, or bypass authentication unless explicitly configured with authorized test credentials.",
+  "results": [
+    {
+      "target": "https://example.com/search?q=demo",
+      "final_url": "https://example.com/search?q=demo",
+      "target_available": true,
+      "status_code": 200,
+      "tls_status": "HTTPS verified",
+      "content_type": "text/html; charset=utf-8",
+      "title": "Example Search",
+      "scan_mode": "safe",
+      "pages_visited": [
+        "https://example.com/search?q=demo"
+      ],
+      "findings": [
+        {
+          "url": "https://example.com/search?q=demo",
+          "location": "query",
+          "method": "GET",
+          "name": "q",
+          "value": "demo",
+          "values": ["demo"],
+          "value_type": "string",
+          "data_format": "text",
+          "sensitive_hint": false,
+          "inferred": false,
+          "observations": ["Found in URL query string."]
+        }
+      ],
+      "intelligence": [
+        {
+          "name": "q",
+          "location": "query",
+          "method": "GET",
+          "endpoint": "https://example.com/search?q=demo",
+          "observed_value_type": "string",
+          "data_format": "text",
+          "category": "Search parameter",
+          "likely_purpose": "Filters or searches server-side records and often renders back into UI results.",
+          "application_function": "Search & filtering",
+          "sensitivity": "Medium",
+          "related_vulnerabilities": ["Cross-Site Scripting (XSS)", "SQL injection", "Search-filter logic weaknesses"],
+          "confidence": "High",
+          "confidence_score": 0.8
+        }
+      ]
+    }
+  ]
+}
